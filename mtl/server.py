@@ -28,8 +28,11 @@ STATIC_TYPES = {
     "map.css": "text/css; charset=utf-8",
     "maplibre-gl.js": "text/javascript; charset=utf-8",
     "maplibre-gl.css": "text/css; charset=utf-8",
+    "events.html": "text/html; charset=utf-8",
+    "events.js": "text/javascript; charset=utf-8",
+    "events.css": "text/css; charset=utf-8",
 }
-KNOWN_PATHS = {"/health", "/metrics", "/api/metro", "/api/events", "/api/buses", "/api/shapes", "/api/bixi", "/map"}
+KNOWN_PATHS = {"/health", "/metrics", "/api/metro", "/api/events", "/api/buses", "/api/shapes", "/api/bixi", "/map", "/events"}
 ROUTE_RE = re.compile(r"[0-9A-Za-z]{1,5}")
 DAYS_RE = re.compile(r"[0-9]{1,2}")
 MAX_ROUTES = 50
@@ -38,6 +41,7 @@ CSP = (
     "connect-src 'self' https://tiles.openfreemap.org; worker-src blob:; "
     "style-src 'self' 'unsafe-inline'"
 )
+EVENTS_CSP = "default-src 'self'"
 
 
 class State:
@@ -170,6 +174,8 @@ def make_server(cfg: Config, state: State, static_dir: Path | None = None) -> Th
                     self._send(200, body, "application/json; charset=utf-8", cc)
             elif path == "/map":
                 self._static("map.html")
+            elif path == "/events":
+                self._static("events.html")
             elif path.startswith("/static/"):
                 self._static(path[len("/static/"):])
             else:
@@ -186,6 +192,8 @@ def make_server(cfg: Config, state: State, static_dir: Path | None = None) -> Th
             extra = {"Cache-Control": "public, max-age=86400" if name.startswith("maplibre-gl.") else "no-cache"}
             if name == "map.html":
                 extra["Content-Security-Policy"] = CSP
+            elif name == "events.html":
+                extra["Content-Security-Policy"] = EVENTS_CSP
             self._send(200, body, ctype, extra)
 
     server = ThreadingHTTPServer((cfg.addr, cfg.port), Handler)

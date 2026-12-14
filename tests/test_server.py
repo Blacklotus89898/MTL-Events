@@ -196,3 +196,16 @@ def test_bixi_endpoint(srv):
     assert json.loads(body)["stations"] == [{"id": "3"}]
     assert 'mtl_http_requests_total{path="/api/bixi"} 2' in get(base, "/metrics")[2].decode()
     assert 'feed="bixi"' in get(base, "/metrics")[2].decode()
+
+
+def test_events_page_csp_and_assets(srv, tmp_path):
+    base, _ = srv
+    assert get(base, "/events")[0] == 404  # allowed name, file missing
+    (tmp_path / "events.html").write_text("<html>cal</html>", encoding="utf-8")
+    (tmp_path / "events.js").write_text("x", encoding="utf-8")
+    st, h, body = get(base, "/events")
+    assert st == 200 and h["Content-Type"] == "text/html; charset=utf-8"
+    assert h["Content-Security-Policy"] == "default-src 'self'"
+    assert b"cal" in body
+    st, h, _ = get(base, "/static/events.js")
+    assert st == 200 and h["Cache-Control"] == "no-cache" and "Content-Security-Policy" not in h
