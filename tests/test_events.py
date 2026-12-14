@@ -47,6 +47,8 @@ def test_parse_nan_box_url():
 @pytest.mark.parametrize("u", [
     "https://montreal.ca.evil.com/x", "https://evil.com@montreal.ca.evil.com/",
     "https://montreal.ca@evil.com/", "ftp://montreal.ca/x", "https://notmontreal.ca/x", "nan",
+    "https://evil.com\\.montreal.ca/", "https://evil.com%5C.montreal.ca/",
+    "https://montreal.ca/a b", "https://montreal.ca/\tx", " https://evil.com\t.montreal.ca/",
 ])
 def test_bad_urls(u):
     assert parse_events(_payload(_rec(url_fiche=u)))["events"][0]["url"] is None

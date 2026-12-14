@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from datetime import date, datetime, timedelta
 from urllib.parse import urlencode, urlparse
 
@@ -11,6 +12,8 @@ from mtl.config import TZ
 
 CKAN_URL = "https://www.donneesquebec.ca/recherche/api/3/action/datastore_search_sql"
 RESOURCE_ID = "6decf611-6f11-4f34-bb36-324d804c9bad"
+_BAD_CHARS = re.compile(r"[\\\s\x00-\x1f\x7f]")
+_HOST_RE = re.compile(r"^([a-z0-9-]+\.)*montreal\.ca$", re.I)
 PLACE_DES_ARTS = (45.5085, -73.5683)
 
 
@@ -42,7 +45,7 @@ def _coords(rec: dict) -> tuple[float | None, float | None]:
 
 def _safe_url(u) -> str | None:
     u = _s(u)
-    if not u:
+    if not u or _BAD_CHARS.search(u):
         return None
     try:
         p = urlparse(u)
@@ -51,9 +54,7 @@ def _safe_url(u) -> str | None:
         return None
     if p.scheme != "https" or p.username is not None or p.password is not None or not host:
         return None
-    if host == "montreal.ca" or host.endswith(".montreal.ca"):
-        return u
-    return None
+    return u if _HOST_RE.match(host) else None
 
 
 def _dist(ev: dict) -> float:
