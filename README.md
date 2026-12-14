@@ -1,6 +1,7 @@
 # MTL-Events
 
 ## Completion
+- The new `mtl` service (metro, bus, events) lives in `mtl/`; run tests with `uv run --python 3.13 --with-requirements requirements-dev.txt pytest -q`. `pipeline/` and `app/` are legacy scripts, kept for reference.
 - [ ] quebec -- good, same as mtl, need metro and bus info then
 - [ ] ticketmaster -- api pain
 - [ ] eventbrite -- broken
