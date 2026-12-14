@@ -1,0 +1,8 @@
+# secrets
+.env
+# local env and outputs
+venv/
+__pycache__/
+*.pyc
+out.json
+data/*.db
