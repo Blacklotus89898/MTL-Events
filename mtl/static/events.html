@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MTL events</title>
+<link rel="stylesheet" href="/static/events.css">
+</head>
+<body>
+<header>
+  <button id="prev" type="button" aria-label="Previous month">‹</button>
+  <h1 id="month">—</h1>
+  <button id="next" type="button" aria-label="Next month">›</button>
+  <span id="status"></span>
+</header>
+<details id="ongoing" hidden>
+  <summary id="ongoing-sum">Ongoing</summary>
+  <ul id="ongoing-list" class="ev-list"></ul>
+</details>
+<main>
+  <div id="grid" role="grid" aria-labelledby="month"></div>
+  <section id="day" aria-live="polite">
+    <h2 id="day-title">—</h2>
+    <ul id="day-list" class="ev-list"></ul>
+  </section>
+</main>
+<script src="/static/events.js"></script>
+</body>
+</html>
