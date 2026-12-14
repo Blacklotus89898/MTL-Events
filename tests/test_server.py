@@ -174,3 +174,14 @@ def test_map_csp(srv):
         "style-src 'self' 'unsafe-inline'"
     )
     assert get(base, "/static/../mtl/config.py")[0] == 404
+
+
+def test_bixi_endpoint(srv):
+    base, state = srv
+    assert json.loads(get(base, "/api/bixi")[2]) == {"available": False}
+    state.bixi.set({"stations": [{"id": "3"}]}, NOW)
+    st, h, body = get(base, "/api/bixi")
+    assert st == 200 and h["Cache-Control"] == "no-store"
+    assert json.loads(body)["stations"] == [{"id": "3"}]
+    assert 'mtl_http_requests_total{path="/api/bixi"} 2' in get(base, "/metrics")[2].decode()
+    assert 'feed="bixi"' in get(base, "/metrics")[2].decode()

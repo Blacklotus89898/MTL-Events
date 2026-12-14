@@ -11,6 +11,7 @@ from pathlib import Path
 
 import requests
 
+from mtl.bixi import fetch_bixi
 from mtl.buses import fetch_buses
 from mtl.config import load_config
 from mtl.events import fetch_events
@@ -45,6 +46,9 @@ def main() -> int:
     pollers.append(Poller("events", lambda: fetch_events(s), state.events, 3600, **hooks))
     s = requests.Session()
     pollers.append(Poller("shapes", lambda: fetch_shapes(s, tmp_dir), state.shapes, 86400, **hooks))
+
+    s = requests.Session()
+    pollers.append(Poller("bixi", lambda: fetch_bixi(s), state.bixi, 60, **hooks))
 
     server = make_server(cfg, state)
     for p in pollers:

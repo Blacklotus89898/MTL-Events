@@ -29,7 +29,7 @@ STATIC_TYPES = {
     "maplibre-gl.js": "text/javascript; charset=utf-8",
     "maplibre-gl.css": "text/css; charset=utf-8",
 }
-KNOWN_PATHS = {"/health", "/metrics", "/api/metro", "/api/events", "/api/buses", "/api/shapes", "/map"}
+KNOWN_PATHS = {"/health", "/metrics", "/api/metro", "/api/events", "/api/buses", "/api/shapes", "/api/bixi", "/map"}
 ROUTE_RE = re.compile(r"[0-9A-Za-z]{1,5}")
 DAYS_RE = re.compile(r"[0-9]{1,2}")
 MAX_ROUTES = 50
@@ -47,6 +47,7 @@ class State:
         self.buses = Snapshot()
         self.events = Snapshot()
         self.shapes = Snapshot()
+        self.bixi = Snapshot()
         self.metrics = Metrics()
         self._shapes_lock = threading.Lock()
         self._shapes_cache: tuple[str, bytes, str] | None = None
@@ -150,6 +151,8 @@ def make_server(cfg: Config, state: State, static_dir: Path | None = None) -> Th
                 if len(items) > MAX_ROUTES or not all(ROUTE_RE.fullmatch(r) for r in items):
                     return self._json(400, {"error": "bad routes"})
                 self._json(200, filter_routes(state.buses.view(now), set(items)))
+            elif path == "/api/bixi":
+                self._json(200, state.bixi.view(now))
             elif path == "/api/shapes":
                 got = state.shapes_body()
                 if got is None:
