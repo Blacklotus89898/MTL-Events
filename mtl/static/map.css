@@ -1,0 +1,12 @@
+html, body { margin: 0; height: 100%; background: #14161f; color: #c9cde0; font: 13px system-ui, sans-serif; }
+body { display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 12px; padding: 6px 10px; background: #1b1e2b; border-bottom: 1px solid #2a2e40; }
+#map { flex: 1; min-height: 0; }
+#metro { display: flex; gap: 6px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; background: #6b7394; }
+.dot.disrupted { background: #e5484d !important; }
+.dot.unknown { background: #6b7394 !important; }
+#routes { flex: 1; min-width: 0; max-width: 260px; padding: 4px 8px; background: #14161f; color: inherit; border: 1px solid #2a2e40; border-radius: 4px; }
+#updated { margin-left: auto; color: #8a90ab; white-space: nowrap; }
+.maplibregl-popup-content { background: #1b1e2b; color: #e6e8f2; font-size: 12px; max-width: 260px; }
+.maplibregl-popup-tip { border-top-color: #1b1e2b !important; border-bottom-color: #1b1e2b !important; }

@@ -7,3 +7,5 @@ __pycache__/
 out.json
 data/*.db
 uv.lock
+mtl/static/maplibre-gl.js
+mtl/static/maplibre-gl.css

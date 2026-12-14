@@ -162,3 +162,15 @@ def test_trailing_newline_params_rejected(srv):
     base, _ = srv
     assert get(base, "/api/events?days=5%0A")[0] == 400
     assert get(base, "/api/buses?routes=24%0A")[0] == 400
+
+
+def test_map_csp(srv):
+    base, _ = srv
+    st, h, _ = get(base, "/map")
+    assert st == 200 and h["Content-Type"] == "text/html; charset=utf-8"
+    assert h["Content-Security-Policy"] == (
+        "default-src 'self'; img-src 'self' data: blob: https://tiles.openfreemap.org; "
+        "connect-src 'self' https://tiles.openfreemap.org; worker-src blob:; "
+        "style-src 'self' 'unsafe-inline'"
+    )
+    assert get(base, "/static/../mtl/config.py")[0] == 404

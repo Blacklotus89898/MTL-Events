@@ -33,6 +33,11 @@ KNOWN_PATHS = {"/health", "/metrics", "/api/metro", "/api/events", "/api/buses",
 ROUTE_RE = re.compile(r"[0-9A-Za-z]{1,5}")
 DAYS_RE = re.compile(r"[0-9]{1,2}")
 MAX_ROUTES = 50
+CSP = (
+    "default-src 'self'; img-src 'self' data: blob: https://tiles.openfreemap.org; "
+    "connect-src 'self' https://tiles.openfreemap.org; worker-src blob:; "
+    "style-src 'self' 'unsafe-inline'"
+)
 
 
 class State:
@@ -174,7 +179,10 @@ def make_server(cfg: Config, state: State, static_dir: Path | None = None) -> Th
                 body = (sdir / name).read_bytes()
             except OSError:
                 return self._json(404, {"error": "not found"})
-            self._send(200, body, ctype, {"Cache-Control": "no-cache"})
+            extra = {"Cache-Control": "no-cache"}
+            if name == "map.html":
+                extra["Content-Security-Policy"] = CSP
+            self._send(200, body, ctype, extra)
 
     server = ThreadingHTTPServer((cfg.addr, cfg.port), Handler)
     server.daemon_threads = True
