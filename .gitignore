@@ -1,0 +1,11 @@
+# secrets
+.env
+# local env and outputs
+venv/
+__pycache__/
+*.pyc
+out.json
+data/*.db
+uv.lock
+mtl/static/maplibre-gl.js
+mtl/static/maplibre-gl.css

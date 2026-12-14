@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MTL map</title>
+<link rel="stylesheet" href="/static/maplibre-gl.css">
+<link rel="stylesheet" href="/static/map.css">
+</head>
+<body>
+<header>
+  <span id="metro"></span>
+  <button id="routes-btn" type="button" aria-expanded="false" aria-controls="picker">Routes (0)</button>
+  <span id="updated">updated —</span>
+</header>
+<div id="picker" hidden>
+  <div class="picker-top">
+    <input id="route-search" type="text" placeholder="search route number or name" autocomplete="off" spellcheck="false">
+    <button id="route-clear" type="button">Clear</button>
+  </div>
+  <div id="route-list"></div>
+</div>
+<div id="map"></div>
+<div id="legend"></div>
+<script src="/static/maplibre-gl.js"></script>
+<script src="/static/map.js"></script>
+</body>
+</html>
