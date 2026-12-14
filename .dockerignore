@@ -1,0 +1,14 @@
+.env
+.git
+.superpowers/
+venv/
+data/
+out.json
+pipeline/
+app/
+tests/
+docs/
+__pycache__/
+*.pyc
+mtl/static/maplibre-gl.*
+uv.lock
