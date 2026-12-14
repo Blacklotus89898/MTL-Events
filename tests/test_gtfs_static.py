@@ -60,10 +60,11 @@ def test_static_gtfs_streams_and_simplifies(tmp_path, monkeypatch):
 
 
 def test_download_streams_to_dest(tmp_path):
-    resp = Mock()
+    from unittest.mock import MagicMock
+
+    session = MagicMock()
+    resp = session.get.return_value.__enter__.return_value
     resp.iter_content.return_value = [b"ab", b"cd"]
-    session = Mock()
-    session.get.return_value = resp
     dest = tmp_path / "gtfs_stm.zip"
     assert download(session, dest) == dest
     assert dest.read_bytes() == b"abcd"
@@ -84,6 +85,17 @@ def test_fetch_shapes_deletes_zip(tmp_path, monkeypatch):
     fc = fetch_shapes(Mock(), tmp_path)
     assert len(fc["features"]) == 2
     assert not (tmp_path / "gtfs_stm.zip").exists()
+
+
+def test_fetch_shapes_creates_tmp_dir(tmp_path, monkeypatch):
+    import mtl.gtfs_static as g
+
+    def fake_download(session, dest):
+        _build_zip(dest)
+        return dest
+
+    monkeypatch.setattr(g, "download", fake_download)
+    assert fetch_shapes(Mock(), tmp_path / "new" / "mtl")["features"]
 
 
 def test_fetch_shapes_deletes_zip_on_error(tmp_path, monkeypatch):

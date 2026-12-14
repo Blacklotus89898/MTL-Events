@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from mtl.buses import in_montreal
 
 BASE = "https://gbfs.velobixi.com/gbfs/en/"
@@ -18,7 +20,8 @@ def _stations(payload) -> list:
 
 
 def _num(v):
-    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+    ok = isinstance(v, (int, float)) and not isinstance(v, bool)
+    return v if ok and math.isfinite(v) else None
 
 
 def parse_bixi(info: dict, status: dict) -> dict:
@@ -50,7 +53,7 @@ def parse_bixi(info: dict, status: dict) -> dict:
                 "capacity": int(cap) if cap is not None else None,
                 "renting": bool(st.get("is_installed") and st.get("is_renting")),
             })
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             continue
     out.sort(key=lambda x: x["id"])
     return {"stations": out}

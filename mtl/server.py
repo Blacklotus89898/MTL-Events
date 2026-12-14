@@ -72,6 +72,7 @@ def make_server(cfg: Config, state: State, static_dir: Path | None = None) -> Th
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         server_version = "mtl"
+        sys_version = ""
         timeout = 10  # idle keep-alive clients must not hold threads forever
 
         def send_error(self, code, message=None, explain=None):
@@ -182,7 +183,7 @@ def make_server(cfg: Config, state: State, static_dir: Path | None = None) -> Th
                 body = (sdir / name).read_bytes()
             except OSError:
                 return self._json(404, {"error": "not found"})
-            extra = {"Cache-Control": "no-cache"}
+            extra = {"Cache-Control": "public, max-age=86400" if name.startswith("maplibre-gl.") else "no-cache"}
             if name == "map.html":
                 extra["Content-Security-Policy"] = CSP
             self._send(200, body, ctype, extra)

@@ -28,6 +28,31 @@ def test_poller_failure_log_has_no_key(caplog):
     assert snap.failure_total == 1
 
 
+def test_poller_sleeps_retry_after_failure_and_interval_after_success():
+    import pytest
+
+    class Stop(Exception):
+        pass
+
+    sleeps, results = [], iter([False, True])
+
+    def fetch():
+        if not next(results):
+            raise ValueError("x")
+        return {}
+
+    def sleep(s):
+        sleeps.append(s)
+        if len(sleeps) == 2:
+            raise Stop
+
+    p = Poller("f", fetch, Snapshot(), 100, retry_s=7, clock=_now, sleep=sleep)
+    with pytest.raises(Stop):
+        p.run()
+    assert sleeps == [7, 100]
+    assert Poller("f", fetch, Snapshot(), 9)._retry_s == 9
+
+
 def test_poller_success_sets_snapshot():
     snap = Snapshot()
     Poller("m", lambda: {"a": 2}, snap, 1, clock=_now).poll_once()

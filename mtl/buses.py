@@ -52,6 +52,6 @@ def filter_routes(view: dict, routes: set[str]) -> dict:
 
 
 def fetch_buses(session, key: str) -> dict:
-    resp = session.get(STM_VEHICLES_URL, headers={"apiKey": key}, timeout=5)
+    resp = session.get(STM_VEHICLES_URL, headers={"apiKey": key}, timeout=5, allow_redirects=False)
     resp.raise_for_status()
     return parse_vehicles(resp.content)

@@ -96,5 +96,6 @@ def test_fetch_metro_sends_key_in_header_only():
     assert "SECRET" not in args[0]
     assert kwargs["headers"] == {"accept": "application/json", "apiKey": "SECRET"}
     assert kwargs["timeout"] == 5
+    assert kwargs["allow_redirects"] is False
     resp.raise_for_status.assert_called_once()
     assert len(res["lines"]) == 4

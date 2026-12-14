@@ -91,6 +91,7 @@ def test_fetch_buses_uses_header_key():
     s = Sess()
     out = fetch_buses(s, "K")
     assert s.kw["headers"] == {"apiKey": "K"} and s.kw["timeout"] == 5
+    assert s.kw["allow_redirects"] is False
     assert "K" not in s.url
     assert len(out["vehicles"]) == 1
 

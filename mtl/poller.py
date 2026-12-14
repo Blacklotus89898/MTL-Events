@@ -23,6 +23,7 @@ class Poller(threading.Thread):
         fetch: Callable[[], dict],
         snapshot: Snapshot,
         interval_s: float,
+        retry_s: float | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(TZ),
         sleep: Callable[[float], None] = time.sleep,
         on_success: Callable[[str], None] | None = None,
@@ -33,16 +34,18 @@ class Poller(threading.Thread):
         self._fetch = fetch
         self._snapshot = snapshot
         self._interval_s = interval_s
+        self._retry_s = interval_s if retry_s is None else retry_s
         self._clock = clock
         self._sleep = sleep
         self._on_success = on_success
         self._on_failure = on_failure
 
-    def poll_once(self) -> None:
+    def poll_once(self) -> bool:
         try:
             value = self._fetch()
             self._snapshot.set(value, self._clock())
             self._hook(self._on_success)
+            return True
         except Exception as exc:  # never let the loop die
             try:
                 self._snapshot.fail(self._clock())
@@ -54,6 +57,7 @@ class Poller(threading.Thread):
                 line += f" status={exc.response.status_code}"
             logger.warning(line)
             self._hook(self._on_failure)
+            return False
 
     def _hook(self, fn: Callable[[str], None] | None) -> None:
         if fn is None:
@@ -65,5 +69,5 @@ class Poller(threading.Thread):
 
     def run(self) -> None:
         while True:
-            self.poll_once()
-            self._sleep(self._interval_s)
+            ok = self.poll_once()
+            self._sleep(self._interval_s if ok else self._retry_s)

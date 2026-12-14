@@ -176,6 +176,17 @@ def test_map_csp(srv):
     assert get(base, "/static/../mtl/config.py")[0] == 404
 
 
+def test_server_header_hides_python_version_and_static_cache(srv, tmp_path):
+    base, _ = srv
+    h = get(base, "/health")[1]
+    assert h["Server"].strip() == "mtl"
+    assert "Python" not in str(h)
+    (tmp_path / "maplibre-gl.js").write_text("x", encoding="utf-8")
+    (tmp_path / "map.js").write_text("y", encoding="utf-8")
+    assert get(base, "/static/maplibre-gl.js")[1]["Cache-Control"] == "public, max-age=86400"
+    assert get(base, "/static/map.js")[1]["Cache-Control"] == "no-cache"
+
+
 def test_bixi_endpoint(srv):
     base, state = srv
     assert json.loads(get(base, "/api/bixi")[2]) == {"available": False}

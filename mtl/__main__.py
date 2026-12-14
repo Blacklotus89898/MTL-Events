@@ -7,6 +7,7 @@ import os
 import signal
 import tempfile
 import threading
+from functools import partial
 from pathlib import Path
 
 import requests
@@ -23,32 +24,43 @@ from mtl.server import State, make_server
 logger = logging.getLogger("mtl")
 
 
+def _no_key():
+    raise RuntimeError("STM_API_KEY unset")
+
+
+def build_pollers(cfg, state, tmp_dir: Path) -> list[Poller]:
+    m = state.metrics
+    key = cfg.stm_api_key
+    hooks = {"on_success": m.success, "on_failure": m.failure}
+
+    def session_fetch(fn, *args):
+        s = requests.Session()  # one Session per poller
+        return partial(fn, s, *args)
+
+    if key:
+        metro = session_fetch(fetch_metro, key)
+        buses = session_fetch(fetch_buses, key)
+    else:
+        metro = buses = _no_key
+    return [
+        Poller("metro", metro, state.metro, 120, **hooks),
+        Poller("buses", buses, state.buses, 30, **hooks),
+        Poller("events", session_fetch(fetch_events), state.events, 3600, retry_s=300, **hooks),
+        Poller("shapes", session_fetch(fetch_shapes, tmp_dir), state.shapes, 86400, retry_s=600, **hooks),
+        Poller("bixi", session_fetch(fetch_bixi), state.bixi, 60, **hooks),
+    ]
+
+
 def main() -> int:
     logging.basicConfig(level=logging.INFO)
     cfg = load_config(os.environ)
     logger.info("start %r", cfg)
     state = State()
-    m = state.metrics
     key = cfg.stm_api_key
-    hooks = {"on_success": m.success, "on_failure": m.failure}
 
-    tmp_dir = Path(tempfile.gettempdir()) / "mtl"
-    tmp_dir.mkdir(exist_ok=True)
-    pollers = []
-    if key:
-        s = requests.Session()
-        pollers.append(Poller("metro", lambda: fetch_metro(s, key), state.metro, 60, **hooks))
-        s = requests.Session()
-        pollers.append(Poller("buses", lambda: fetch_buses(s, key), state.buses, 30, **hooks))
-    else:
+    pollers = build_pollers(cfg, state, Path(tempfile.gettempdir()) / "mtl")
+    if not key:
         logger.warning("STM_API_KEY unset")
-    s = requests.Session()
-    pollers.append(Poller("events", lambda: fetch_events(s), state.events, 3600, **hooks))
-    s = requests.Session()
-    pollers.append(Poller("shapes", lambda: fetch_shapes(s, tmp_dir), state.shapes, 86400, **hooks))
-
-    s = requests.Session()
-    pollers.append(Poller("bixi", lambda: fetch_bixi(s), state.bixi, 60, **hooks))
 
     server = make_server(cfg, state)
     for p in pollers:

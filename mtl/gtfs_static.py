@@ -20,12 +20,12 @@ def download(session, dest: Path) -> Path:
     dest = Path(dest)
     tmp = dest.with_name(dest.name + ".part")
     try:
-        resp = session.get(GTFS_URL, stream=True, timeout=(5, 60), allow_redirects=True)
-        resp.raise_for_status()
-        with open(tmp, "wb") as f:
-            for chunk in resp.iter_content(chunk_size=CHUNK):
-                if chunk:
-                    f.write(chunk)
+        with session.get(GTFS_URL, stream=True, timeout=(5, 60), allow_redirects=True) as resp:
+            resp.raise_for_status()
+            with open(tmp, "wb") as f:
+                for chunk in resp.iter_content(chunk_size=CHUNK):
+                    if chunk:
+                        f.write(chunk)
         tmp.replace(dest)
     finally:
         tmp.unlink(missing_ok=True)
@@ -33,6 +33,7 @@ def download(session, dest: Path) -> Path:
 
 
 def fetch_shapes(session, tmp_dir: Path) -> dict:
+    Path(tmp_dir).mkdir(parents=True, exist_ok=True)
     zp = Path(tmp_dir) / "gtfs_stm.zip"
     try:
         download(session, zp)

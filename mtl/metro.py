@@ -90,6 +90,7 @@ def fetch_metro(session, key: str) -> dict:
         STM_STATUS_URL,
         headers={"accept": "application/json", "apiKey": key},
         timeout=5,
+        allow_redirects=False,
     )
     resp.raise_for_status()
     return parse_metro(resp.json(), time.time())

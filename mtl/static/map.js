@@ -31,8 +31,8 @@
   var busSeq = 0;
   var rowByRoute = {};        // route -> {label, box}
 
-  function getJSON(url) {
-    return fetch(url, { cache: "no-store" }).then(function (r) { return r.json(); });
+  function getJSON(url, cacheMode) {
+    return fetch(url, { cache: cacheMode || "no-store" }).then(function (r) { return r.json(); });
   }
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -203,13 +203,18 @@
     lab.appendChild(box);
     lab.appendChild(el("span", "lg-text", "BIXI stations"));
     var key = el("span", "key");
-    [["none", "0 bikes"], ["low", "1–2 bikes"], ["ok", "3+ bikes"], ["off", "not renting"]].forEach(function (k) {
-      var p = pointSwatch(BIXI_COLORS[k[0]]);
-      p.title = k[1];
-      key.appendChild(p);
+    [["none", "0", "0 bikes"], ["low", "1\u20132", "1\u20132 bikes"], ["ok", "3+", "3+ bikes"],
+     ["off", "off", "not renting"]].forEach(function (k) {
+      var item = el("span", "key-item");
+      item.title = k[2];
+      item.appendChild(pointSwatch(BIXI_COLORS[k[0]]));
+      item.appendChild(el("span", "", k[1]));
+      key.appendChild(item);
     });
-    lab.appendChild(key);
     legendEl.appendChild(lab);
+    var keyRow = el("div", "lg-row");
+    keyRow.appendChild(key);
+    legendEl.appendChild(keyRow);
   }
 
   // ---- map ----
@@ -280,8 +285,14 @@
       refreshStatic();
     }).catch(function () {});
   }
+  var shapesRetry = null;
+  function retryShapes() {
+    if (shapesRetry === null) shapesRetry = setTimeout(function () { shapesRetry = null; loadShapes(); }, 30000);
+  }
   function loadShapes() {
-    return getJSON("/api/shapes").then(function (j) {
+    // "no-cache" (not "no-store") so the browser revalidates with the ETag
+    return getJSON("/api/shapes", "no-cache").then(function (j) {
+      if (!(j && j.features)) retryShapes();
       if (j && j.features) {
         shapes = j.features;
         routeInfo = {};
@@ -295,7 +306,7 @@
         buildList();
         refreshStatic();
       }
-    }).catch(function () {});
+    }).catch(retryShapes);
   }
   function loadBuses() {
     var mine = ++busSeq;

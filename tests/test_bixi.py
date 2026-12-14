@@ -41,6 +41,13 @@ def test_skips_bad_items():
     assert out["stations"] == []
 
 
+def test_non_finite_and_huge_numbers_skipped():
+    s = info(st("1", lat=float("inf")), st("2"), st("3"))
+    t = {"data": {"stations": [stat("1"), stat("2", num_bikes_available=float("inf")),
+                               stat("3", num_docks_available=float("nan"))]}}
+    assert parse_bixi(s, t)["stations"] == []
+
+
 def test_value_error():
     ok = {"data": {"stations": []}}
     for a, b in [({"data": {"stations": {}}}, ok), (ok, {"data": {}}), ({}, ok), (ok, [])]:
