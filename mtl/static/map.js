@@ -6,12 +6,14 @@
   var ROUTE_RE = /^[0-9A-Za-z]{1,5}$/;
   var MAX_ROUTES = 50;
   var DEFAULT_BUS = "#f5f5f5";
+  var ALL_ROUTES = "#7a86b8"; // unselected routes when "All routes" is on
   // 12 categorical colours for the dark basemap; avoids metro green/orange/yellow/blue and disruption red.
   var PALETTE = ["#ff4fa3", "#00d4d4", "#a8e000", "#9d7bff", "#ff8a65", "#4dd0a8",
                  "#e040fb", "#8ab4ff", "#ffb3c7", "#c7a6ff", "#7be0ff", "#d4d97a"];
   var BIXI_COLORS = { none: "#e5484d", low: "#f5a524", ok: "#3fb950", off: "#6b7394" };
 
   var routesBtn = document.getElementById("routes-btn");
+  var allBtn = document.getElementById("all-btn");
   var picker = document.getElementById("picker");
   var searchEl = document.getElementById("route-search");
   var clearBtn = document.getElementById("route-clear");
@@ -26,6 +28,7 @@
   var selected = [];          // routes in selection order
   var colorOf = {};           // selected route -> colour
   var bixiOn = false;
+  var allOn = false;
   var legendOpen = true;
   var fetchedAt = null, baseAge = 0;
   var busSeq = 0;
@@ -66,6 +69,7 @@
   function syncUrl() {
     var p = [];
     if (selected.length) p.push("routes=" + encodeURIComponent(selected.join(",")));
+    if (allOn) p.push("all=1");
     if (bixiOn) p.push("bixi=1");
     history.replaceState(null, "", location.pathname + (p.length ? "?" + p.join("&") : ""));
   }
@@ -83,6 +87,13 @@
     if (ROUTE_RE.test(r)) addRoute(r);
   });
   bixiOn = q.get("bixi") === "1";
+  allOn = q.get("all") === "1";
+  allBtn.setAttribute("aria-pressed", allOn ? "true" : "false");
+  allBtn.addEventListener("click", function () {
+    allOn = !allOn;
+    allBtn.setAttribute("aria-pressed", allOn ? "true" : "false");
+    selectionChanged();
+  });
   routesBtn.textContent = "Routes (" + selected.length + ")";
 
   // ---- picker ----
@@ -182,8 +193,9 @@
     });
 
     legendEl.appendChild(el("div", "lg-sec", "Buses"));
+    if (allOn) legendEl.appendChild(row(lineSwatch(ALL_ROUTES, false), "All routes (" + Object.keys(routeInfo).length + ")"));
     if (!selected.length) {
-      legendEl.appendChild(row(pointSwatch(DEFAULT_BUS), "All buses"));
+      legendEl.appendChild(row(pointSwatch(DEFAULT_BUS), allOn ? "Buses · click a line to highlight" : "All buses"));
     } else {
       selected.forEach(function (r) {
         var rm = el("button", "rm", "×");
@@ -250,8 +262,10 @@
     var feats = [];
     shapes.forEach(function (f) {
       var r = String(f.properties.route);
-      if (f.properties.kind !== "bus" || !colorOf[r]) return;
-      feats.push({ type: "Feature", geometry: f.geometry, properties: { route: r, color: colorOf[r] } });
+      if (f.properties.kind !== "bus" || !(colorOf[r] || allOn)) return;
+      var hl = colorOf[r] ? 1 : 0;
+      feats.push({ type: "Feature", geometry: f.geometry,
+        properties: { route: r, label: routeLabel(r), hl: hl, color: hl ? colorOf[r] : ALL_ROUTES } });
     });
     return { type: "FeatureCollection", features: feats };
   }
@@ -310,7 +324,7 @@
   }
   function loadBuses() {
     var mine = ++busSeq;
-    var qs = selected.length ? "?routes=" + encodeURIComponent(selected.join(",")) : "";
+    var qs = selected.length && !allOn ? "?routes=" + encodeURIComponent(selected.join(",")) : "";
     return getJSON("/api/buses" + qs).then(function (j) {
       if (mine !== busSeq) return;
       var feats = [];
@@ -379,8 +393,10 @@
     map.addSource("busline", { type: "geojson", data: EMPTY });
     map.addSource("buses", { type: "geojson", data: EMPTY });
     map.addSource("bixi", { type: "geojson", data: EMPTY });
-    map.addLayer({ id: "busline", type: "line", source: "busline",
-      paint: { "line-color": ["coalesce", ["get", "color"], DEFAULT_BUS], "line-width": 2.5, "line-opacity": 0.8 } });
+    map.addLayer({ id: "busline", type: "line", source: "busline", layout: { "line-sort-key": ["get", "hl"] },
+      paint: { "line-color": ["coalesce", ["get", "color"], DEFAULT_BUS],
+        "line-width": ["case", ["==", ["get", "hl"], 1], 2.5, 1.2],
+        "line-opacity": ["case", ["==", ["get", "hl"], 1], 0.85, 0.45] } });
     map.addLayer({ id: "metro", type: "line", source: "metro", layout: { "line-cap": "round" },
       paint: { "line-color": ["get", "color"], "line-width": 4,
         "line-dasharray": ["case", ["==", ["get", "status"], "disrupted"], ["literal", [2, 2]], ["literal", [1, 0]]] } });
@@ -394,6 +410,11 @@
       layout: { "text-field": ["get", "route"], "text-size": 11, "text-offset": [0, -1.1], "text-font": ["Noto Sans Regular"], "text-allow-overlap": false },
       paint: { "text-color": "#e6e8f2", "text-halo-color": "#14161f", "text-halo-width": 1.2 } });
     wire("metro", function (p) { return p.title + ": " + p.message; });
+    wire("busline", function (p) { return p.label + (p.hl ? "" : " · click to highlight"); });
+    map.on("click", "busline", function (e) {
+      var p = e.features[0].properties;
+      if (!p.hl && addRoute(String(p.route))) selectionChanged();
+    });
     wire("buses", function (p) { return "Route " + p.route; });
     wire("bixi", function (p) {
       return p.name + " — " + plural(p.bikes, "bike") + " (" + plural(p.ebikes, "e-bike") + "), " + plural(p.docks, "dock");
