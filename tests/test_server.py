@@ -125,3 +125,40 @@ def test_no_key_in_any_response(srv):
               "/map", "/nope", "/api/buses?routes=!"]:
         st, h, body = get(base, p)
         assert "sekret" not in body.decode() + str(h)
+
+
+def _raw(base, data):
+    import socket
+
+    host, port = base[len("http://"):].split(":")
+    with socket.create_connection((host, int(port)), timeout=5) as s:
+        s.sendall(data)
+        buf = b""
+        while chunk := s.recv(4096):
+            buf += chunk
+    return buf
+
+
+def test_builtin_errors_are_fixed_json(srv):
+    base, _ = srv
+    for data, marker in [(b"FOO / HTTP/1.1\r\n\r\n", b"FOO"), (b"MARKERXYZ\x01garbage\r\n\r\n", b"MARKERXYZ")]:
+        resp = _raw(base, data)
+        head, _, body = resp.partition(b"\r\n\r\n")
+        assert marker not in resp
+        assert b"application/json; charset=utf-8" in head and b"no-store" in head
+        assert b"Connection: close" in head
+        assert "error" in json.loads(body)
+
+
+def test_handler_timeout_set(srv):
+    base, _ = srv
+    assert get(base, "/health")[0] == 200
+    import mtl.server as m
+    import inspect
+    assert "timeout = 10" in inspect.getsource(m.make_server)
+
+
+def test_trailing_newline_params_rejected(srv):
+    base, _ = srv
+    assert get(base, "/api/events?days=5%0A")[0] == 400
+    assert get(base, "/api/buses?routes=24%0A")[0] == 400

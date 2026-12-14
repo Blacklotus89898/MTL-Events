@@ -30,8 +30,8 @@ STATIC_TYPES = {
     "maplibre-gl.css": "text/css; charset=utf-8",
 }
 KNOWN_PATHS = {"/health", "/metrics", "/api/metro", "/api/events", "/api/buses", "/api/shapes", "/map"}
-ROUTE_RE = re.compile(r"^[0-9A-Za-z]{1,5}$")
-DAYS_RE = re.compile(r"^[0-9]{1,2}$")
+ROUTE_RE = re.compile(r"[0-9A-Za-z]{1,5}")
+DAYS_RE = re.compile(r"[0-9]{1,2}")
 MAX_ROUTES = 50
 
 
@@ -66,6 +66,21 @@ def make_server(cfg: Config, state: State, static_dir: Path | None = None) -> Th
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
         server_version = "mtl"
+        timeout = 10  # idle keep-alive clients must not hold threads forever
+
+        def send_error(self, code, message=None, explain=None):
+            # Fixed bodies only: never echo client-supplied request text.
+            words = {400: "bad request", 414: "uri too long", 431: "headers too large", 501: "not implemented"}
+            body = json.dumps({"error": words.get(code, "bad request")}).encode()
+            self.send_response(code, "Error")
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.close_connection = True
+            if self.command != "HEAD":
+                self.wfile.write(body)
 
         def log_message(self, format, *args):  # access log off
             pass
@@ -120,14 +135,14 @@ def make_server(cfg: Config, state: State, static_dir: Path | None = None) -> Th
             elif path == "/api/events":
                 q = parse_qs(parts.query)
                 raw = q.get("days", ["14"])[0]
-                if not DAYS_RE.match(raw) or not 1 <= int(raw) <= 31:
+                if not DAYS_RE.fullmatch(raw) or not 1 <= int(raw) <= 31:
                     return self._json(400, {"error": "bad days"})
                 self._json(200, window(state.events.view(now), now.date(), int(raw)))
             elif path == "/api/buses":
                 q = parse_qs(parts.query)
                 raw = q.get("routes", [""])[0]
                 items = [r for r in raw.split(",")] if raw else []
-                if len(items) > MAX_ROUTES or not all(ROUTE_RE.match(r) for r in items):
+                if len(items) > MAX_ROUTES or not all(ROUTE_RE.fullmatch(r) for r in items):
                     return self._json(400, {"error": "bad routes"})
                 self._json(200, filter_routes(state.buses.view(now), set(items)))
             elif path == "/api/shapes":
