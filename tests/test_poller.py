@@ -32,3 +32,14 @@ def test_poller_success_sets_snapshot():
     snap = Snapshot()
     Poller("m", lambda: {"a": 2}, snap, 1, clock=_now).poll_once()
     assert snap.view(_now())["a"] == 2
+
+
+def test_poller_hooks_called_with_feed_name():
+    ok, bad = [], []
+
+    def boom():
+        raise ValueError("x")
+
+    Poller("m", lambda: {}, Snapshot(), 1, clock=_now, on_success=ok.append, on_failure=bad.append).poll_once()
+    Poller("b", boom, Snapshot(), 1, clock=_now, on_success=ok.append, on_failure=bad.append).poll_once()
+    assert ok == ["m"] and bad == ["b"]

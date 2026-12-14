@@ -25,6 +25,8 @@ class Poller(threading.Thread):
         interval_s: float,
         clock: Callable[[], datetime] = lambda: datetime.now(TZ),
         sleep: Callable[[float], None] = time.sleep,
+        on_success: Callable[[str], None] | None = None,
+        on_failure: Callable[[str], None] | None = None,
     ) -> None:
         super().__init__(name=f"poller-{name}", daemon=True)
         self.feed = name
@@ -33,11 +35,14 @@ class Poller(threading.Thread):
         self._interval_s = interval_s
         self._clock = clock
         self._sleep = sleep
+        self._on_success = on_success
+        self._on_failure = on_failure
 
     def poll_once(self) -> None:
         try:
             value = self._fetch()
             self._snapshot.set(value, self._clock())
+            self._hook(self._on_success)
         except Exception as exc:  # never let the loop die
             try:
                 self._snapshot.fail(self._clock())
@@ -48,6 +53,15 @@ class Poller(threading.Thread):
             if isinstance(exc, requests.HTTPError) and exc.response is not None:
                 line += f" status={exc.response.status_code}"
             logger.warning(line)
+            self._hook(self._on_failure)
+
+    def _hook(self, fn: Callable[[str], None] | None) -> None:
+        if fn is None:
+            return
+        try:
+            fn(self.feed)
+        except Exception:
+            pass
 
     def run(self) -> None:
         while True:
