@@ -13,7 +13,7 @@ def in_montreal(lat: float, lon: float) -> bool:
 
 def _sort_key(v: dict):
     r = v["route"]
-    return (0, int(r), r, v["id"]) if r.isdigit() else (1, 0, r, v["id"])
+    return (0, int(r), r, v["id"]) if r.isascii() and r.isdigit() else (1, 0, r, v["id"])
 
 
 def parse_vehicles(content: bytes) -> dict:

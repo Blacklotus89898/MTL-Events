@@ -93,3 +93,9 @@ def test_fetch_buses_uses_header_key():
     assert s.kw["headers"] == {"apiKey": "K"} and s.kw["timeout"] == 5
     assert "K" not in s.url
     assert len(out["vehicles"]) == 1
+
+
+def test_non_ascii_digit_route_does_not_raise():
+    data = _feed({"route": "\u00b2", "vid": "a"}, {"route": "24", "vid": "b"})
+    out = parse_vehicles(data)["vehicles"]
+    assert [v["route"] for v in out] == ["24", "\u00b2"]
