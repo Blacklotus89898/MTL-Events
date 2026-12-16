@@ -1,48 +1,69 @@
 # MTL-Events
 
-## Completion
-- The new `mtl` service (metro, bus, events) lives in `mtl/`; run tests with `uv run --python 3.13 --with-requirements requirements-dev.txt pytest -q`. `pipeline/` and `app/` are legacy scripts, kept for reference.
-- [ ] quebec -- good, same as mtl, need metro and bus info then
-- [ ] ticketmaster -- api pain
-- [ ] eventbrite -- broken
-- [ ] db
-- [ ] streamlit
-- [ ] map
-- [ ] filter, tags and pricing
-- [ ] AI, ML
+Live Montréal data for the homelab: metro status, STM buses, BIXI stations and city
+events, as a small JSON API with a map and an events calendar. One Python process,
+no database.
 
-## Folder
+Live on the LAN at `https://mtl.lab.home`. It feeds the Glance dashboard's Montréal
+page (Homelab ADR 0013).
 
-├── data/
-│   └── events.db                  # SQLite database file (gitignored)
-├── pipeline/
-│   ├── __init__.py
-│   ├── sources/
-│   │   ├── __init__.py
-│   │   ├── donnees_quebec.py      # fetch + normalize from Données Québec API
-│   │   ├── eventbrite.py          # fetch + normalize from Eventbrite API
-│   │   ├── ticketmaster.py
-│   │   └── mtlblog_scraper.py
-│   ├── normalize.py               # shared normalization logic (dates, schema mapping)
-│   ├── categorize.py               # rule-based + LLM categorization
-│   ├── pricing.py                  # price tier extraction
-│   ├── dedup.py                    # deduplication logic
-│   ├── db.py                       # SQLite connection, schema creation, insert/upsert helpers
-│   └── run.py                      # orchestrates: fetch all sources -> normalize -> categorize -> dedup -> write to db
-├── app/
-│   ├── streamlit_app.py            # main Streamlit entrypoint
-│   ├── map_view.py                 # map rendering component (streamlit-folium)
-│   ├── filters.py                  # sidebar filter widgets
-│   └── queries.py                  # SQL queries used by the app (read-only)
-├── tests/
-│   ├── test_normalize.py
-│   ├── test_categorize.py
-│   ├── test_pricing.py
-│   └── test_dedup.py
-├── config.py                       # taxonomy lists, price thresholds, API keys via env vars
-├── schema.sql                      # SQLite schema definition (CREATE TABLE statements)
-├── requirements.txt
-├── .env.example
-├── .gitignore
-└── README.md
+## Pages and API
 
+| Path | What | Refresh |
+|---|---|---|
+| `/map?routes=24,80&bixi=1` | MapLibre map: buses, metro and bus lines, BIXI stations | — |
+| `/events` | events calendar | — |
+| `/api/metro` | status of the 4 metro lines (STM i3) | 120 s |
+| `/api/buses?routes=24,80` | live bus positions (STM GTFS-RT); `routes` filters | 30 s |
+| `/api/bixi` | stations: bikes, e-bikes, docks (GBFS) | 60 s |
+| `/api/events?days=14` | city events (Données Québec), `days` 1–31 | 1 h |
+| `/api/shapes` | metro and bus route lines, GeoJSON (STM static GTFS) | 24 h |
+| `/health`, `/metrics` | probe; Prometheus | — |
+
+A feed that isn't available answers `{"available": false}`.
+
+## Configuration
+
+| Env var | Default | Purpose |
+|---|---|---|
+| `STM_API_KEY` | — | STM developer portal key. Without it, metro and buses stay unavailable; the rest works |
+| `MTL_ADDR` | `0.0.0.0` | listen address |
+| `MTL_PORT` | `8080` | listen port |
+
+The service reads the environment only, not `.env`. The other keys in `.env.example`
+belong to the legacy scripts.
+
+## Run and test
+
+```bash
+uv run --python 3.13 --with-requirements requirements.txt python -m mtl
+uv run --python 3.13 --with-requirements requirements-dev.txt pytest -q
+```
+
+The map needs `maplibre-gl.js` and `maplibre-gl.css` in `mtl/static/`. The Docker build
+downloads them (hash-checked), so use the image to see the map:
+
+```bash
+docker build -t mtl . && docker run --rm -p 8080:8080 -e STM_API_KEY mtl
+```
+
+## Layout
+
+```
+mtl/__main__.py      entry point: starts one poller per feed and the server
+mtl/config.py        settings from the environment
+mtl/poller.py        background refresh, with a shorter retry after a failure
+mtl/cache.py         the last good snapshot of each feed
+mtl/metro.py, buses.py, bixi.py, events.py, gtfs_static.py   one module per feed
+mtl/server.py        routes and static files
+mtl/metrics.py       Prometheus text
+mtl/static/          map and events pages
+tests/               pytest, with recorded fixtures
+docs/superpowers/    design plan
+pipeline/, app/      legacy event scripts (Eventbrite, Ticketmaster, Streamlit); not deployed
+```
+
+## Deploy
+
+CI pushes `ghcr.io/blacklotus89898/mtl:<commit-sha>` from `main` (no `:latest`). To roll
+out a version, bump the SHA in Homelab `services/mtl/deployment.yaml`.
