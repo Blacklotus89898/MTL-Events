@@ -20,6 +20,7 @@ from mtl.gtfs_static import fetch_shapes
 from mtl.metro import fetch_metro
 from mtl.poller import Poller
 from mtl.server import State, make_server
+from mtl.tech import TechFeed
 
 logger = logging.getLogger("mtl")
 
@@ -48,6 +49,7 @@ def build_pollers(cfg, state, tmp_dir: Path) -> list[Poller]:
         Poller("events", session_fetch(fetch_events), state.events, 3600, retry_s=300, **hooks),
         Poller("shapes", session_fetch(fetch_shapes, tmp_dir), state.shapes, 86400, retry_s=600, **hooks),
         Poller("bixi", session_fetch(fetch_bixi), state.bixi, 60, **hooks),
+        Poller("tech", TechFeed(requests.Session()).fetch, state.tech, 21600, retry_s=900, **hooks),
     ]
 
 

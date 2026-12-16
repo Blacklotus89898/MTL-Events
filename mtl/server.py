@@ -31,8 +31,11 @@ STATIC_TYPES = {
     "events.html": "text/html; charset=utf-8",
     "events.js": "text/javascript; charset=utf-8",
     "events.css": "text/css; charset=utf-8",
+    "tech.html": "text/html; charset=utf-8",
+    "board.js": "text/javascript; charset=utf-8",
+    "board.css": "text/css; charset=utf-8",
 }
-KNOWN_PATHS = {"/health", "/metrics", "/api/metro", "/api/events", "/api/buses", "/api/shapes", "/api/bixi", "/map", "/events"}
+KNOWN_PATHS = {"/health", "/metrics", "/api/metro", "/api/events", "/api/buses", "/api/shapes", "/api/bixi", "/api/tech", "/map", "/events", "/tech"}
 ROUTE_RE = re.compile(r"[0-9A-Za-z]{1,5}")
 DAYS_RE = re.compile(r"[0-9]{1,2}")
 MAX_ROUTES = 50
@@ -41,7 +44,7 @@ CSP = (
     "connect-src 'self' https://tiles.openfreemap.org; worker-src blob:; "
     "style-src 'self' 'unsafe-inline'"
 )
-EVENTS_CSP = "default-src 'self'"
+PAGE_CSP = "default-src 'self'"
 
 
 class State:
@@ -52,6 +55,7 @@ class State:
         self.events = Snapshot()
         self.shapes = Snapshot()
         self.bixi = Snapshot()
+        self.tech = Snapshot()
         self.metrics = Metrics()
         self._shapes_lock = threading.Lock()
         self._shapes_cache: tuple[str, bytes, str] | None = None
@@ -158,6 +162,8 @@ def make_server(cfg: Config, state: State, static_dir: Path | None = None) -> Th
                 self._json(200, filter_routes(state.buses.view(now), set(items)))
             elif path == "/api/bixi":
                 self._json(200, state.bixi.view(now))
+            elif path == "/api/tech":
+                self._json(200, state.tech.view(now))
             elif path == "/api/shapes":
                 got = state.shapes_body()
                 if got is None:
@@ -176,6 +182,8 @@ def make_server(cfg: Config, state: State, static_dir: Path | None = None) -> Th
                 self._static("map.html")
             elif path == "/events":
                 self._static("events.html")
+            elif path == "/tech":
+                self._static("tech.html")
             elif path.startswith("/static/"):
                 self._static(path[len("/static/"):])
             else:
@@ -192,8 +200,8 @@ def make_server(cfg: Config, state: State, static_dir: Path | None = None) -> Th
             extra = {"Cache-Control": "public, max-age=86400" if name.startswith("maplibre-gl.") else "no-cache"}
             if name == "map.html":
                 extra["Content-Security-Policy"] = CSP
-            elif name == "events.html":
-                extra["Content-Security-Policy"] = EVENTS_CSP
+            elif name.endswith(".html"):
+                extra["Content-Security-Policy"] = PAGE_CSP
             self._send(200, body, ctype, extra)
 
     server = ThreadingHTTPServer((cfg.addr, cfg.port), Handler)
