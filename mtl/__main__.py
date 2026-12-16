@@ -17,6 +17,7 @@ from mtl.buses import fetch_buses
 from mtl.config import load_config
 from mtl.events import fetch_events
 from mtl.gtfs_static import fetch_shapes
+from mtl.jobs import JobsFeed
 from mtl.metro import fetch_metro
 from mtl.poller import Poller
 from mtl.server import State, make_server
@@ -50,6 +51,7 @@ def build_pollers(cfg, state, tmp_dir: Path) -> list[Poller]:
         Poller("shapes", session_fetch(fetch_shapes, tmp_dir), state.shapes, 86400, retry_s=600, **hooks),
         Poller("bixi", session_fetch(fetch_bixi), state.bixi, 60, **hooks),
         Poller("tech", TechFeed(requests.Session()).fetch, state.tech, 21600, retry_s=900, **hooks),
+        Poller("jobs", JobsFeed(requests.Session()).fetch, state.jobs, 21600, retry_s=900, **hooks),
     ]
 
 

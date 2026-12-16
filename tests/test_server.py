@@ -222,3 +222,16 @@ def test_tech_api_page_and_csp(srv, tmp_path):
     assert st == 200 and h["Content-Security-Policy"] == "default-src 'self'"
     metrics = get(base, "/metrics")[2].decode()
     assert 'path="/api/tech"' in metrics and 'feed="tech"' in metrics
+
+
+def test_jobs_api_filter_and_page(srv, tmp_path):
+    base, state = srv
+    assert json.loads(get(base, "/api/jobs")[2]) == {"available": False}
+    jobs = [{"title": t, "role": r, "level": lv} for t, r, lv in
+            [("a", "software", "entry-mid"), ("b", "software", "senior"), ("c", "other", "entry-mid")]]
+    state.jobs.set({"jobs": jobs, "sources": []}, NOW)
+    assert [j["title"] for j in json.loads(get(base, "/api/jobs")[2])["jobs"]] == ["a"]
+    assert len(json.loads(get(base, "/api/jobs?all=1")[2])["jobs"]) == 3
+    (tmp_path / "jobs.html").write_text("x", encoding="utf-8")
+    st, h, _ = get(base, "/jobs")
+    assert st == 200 and h["Content-Security-Policy"] == "default-src 'self'"
