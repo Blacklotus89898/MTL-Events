@@ -209,3 +209,16 @@ def test_events_page_csp_and_assets(srv, tmp_path):
     assert b"cal" in body
     st, h, _ = get(base, "/static/events.js")
     assert st == 200 and h["Cache-Control"] == "no-cache" and "Content-Security-Policy" not in h
+
+
+def test_tech_api_page_and_csp(srv, tmp_path):
+    base, state = srv
+    assert json.loads(get(base, "/api/tech")[2]) == {"available": False}
+    state.tech.set({"events": [{"title": "Démo"}], "sources": []}, NOW)
+    assert json.loads(get(base, "/api/tech")[2])["events"] == [{"title": "Démo"}]
+    assert get(base, "/tech")[0] == 404  # allowed name, file missing
+    (tmp_path / "tech.html").write_text("<html>tech</html>", encoding="utf-8")
+    st, h, _ = get(base, "/tech")
+    assert st == 200 and h["Content-Security-Policy"] == "default-src 'self'"
+    metrics = get(base, "/metrics")[2].decode()
+    assert 'path="/api/tech"' in metrics and 'feed="tech"' in metrics

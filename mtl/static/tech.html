@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tech events</title>
+<link rel="stylesheet" href="/static/events.css">
+<link rel="stylesheet" href="/static/board.css">
+</head>
+<body data-feed="tech">
+<header id="bar">
+  <div id="regions" class="seg" role="group" aria-label="Place"></div>
+  <input id="q" type="search" placeholder="Search events" aria-label="Search events">
+  <div id="views" class="seg" role="group" aria-label="View"></div>
+  <span id="status" role="status">Loading…</span>
+</header>
+<p id="down" hidden></p>
+<ul id="list" class="ev-list"></ul>
+<div id="calendar" hidden>
+  <nav id="monthbar">
+    <button id="prev" type="button" aria-label="Previous month">‹</button>
+    <h1 id="month">—</h1>
+    <button id="next" type="button" aria-label="Next month">›</button>
+    <span class="legend"><i class="chip">Event</i> <i class="chip due">Talk proposals due</i></span>
+  </nav>
+  <main>
+    <div id="grid" role="grid" aria-labelledby="month"></div>
+    <section id="day" aria-live="polite">
+      <h2 id="day-title">—</h2>
+      <ul id="day-list" class="ev-list"></ul>
+    </section>
+  </main>
+</div>
+<script src="/static/board.js"></script>
+</body>
+</html>

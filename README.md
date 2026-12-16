@@ -12,15 +12,20 @@ page (Homelab ADR 0013).
 | Path | What | Refresh |
 |---|---|---|
 | `/map?routes=24,80&bixi=1` | MapLibre map: buses, metro and bus lines, BIXI stations | — |
-| `/events` | events calendar | — |
+| `/events` | city events calendar | — |
+| `/tech?region=montreal&view=calendar` | tech and startup events: list and calendar; `region` is `montreal`, `remote` or `elsewhere` | — |
 | `/api/metro` | status of the 4 metro lines (STM i3) | 120 s |
 | `/api/buses?routes=24,80` | live bus positions (STM GTFS-RT); `routes` filters | 30 s |
 | `/api/bixi` | stations: bikes, e-bikes, docks (GBFS) | 60 s |
 | `/api/events?days=14` | city events (Données Québec), `days` 1–31 | 1 h |
+| `/api/tech` | tech events, next 12 months (Luma organizers, Meetup via dev.events, confs.tech) | 6 h |
 | `/api/shapes` | metro and bus route lines, GeoJSON (STM static GTFS) | 24 h |
 | `/health`, `/metrics` | probe; Prometheus | — |
 
-A feed that isn't available answers `{"available": false}`.
+A feed that isn't available answers `{"available": false}`. `/api/tech` has many upstreams:
+one that fails keeps its last good items and shows `ok: false` in `sources`.
+
+To add an organizer, edit `LUMA` or `MEETUP` in `mtl/tech.py`.
 
 ## Configuration
 
@@ -55,9 +60,10 @@ mtl/config.py        settings from the environment
 mtl/poller.py        background refresh, with a shorter retry after a failure
 mtl/cache.py         the last good snapshot of each feed
 mtl/metro.py, buses.py, bixi.py, events.py, gtfs_static.py   one module per feed
+mtl/tech.py, ics.py, sources.py   tech events, and merging many upstreams
 mtl/server.py        routes and static files
 mtl/metrics.py       Prometheus text
-mtl/static/          map and events pages
+mtl/static/          map, events and tech pages (board.js: list and calendar)
 tests/               pytest, with recorded fixtures
 docs/superpowers/    design plan
 pipeline/, app/      legacy event scripts (Eventbrite, Ticketmaster, Streamlit); not deployed
