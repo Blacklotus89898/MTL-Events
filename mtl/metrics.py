@@ -6,7 +6,7 @@ import threading
 import time
 from collections import Counter
 
-FEEDS = ("metro", "buses", "events", "shapes", "bixi", "tech")
+FEEDS = ("metro", "buses", "events", "shapes", "bixi", "tech", "jobs")
 
 
 class Metrics:

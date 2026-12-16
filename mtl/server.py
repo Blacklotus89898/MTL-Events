@@ -17,6 +17,7 @@ from mtl.buses import filter_routes
 from mtl.cache import Snapshot
 from mtl.config import TZ, Config
 from mtl.events import window
+from mtl.jobs import default_view
 from mtl.metrics import Metrics
 
 logger = logging.getLogger("mtl")
@@ -32,10 +33,12 @@ STATIC_TYPES = {
     "events.js": "text/javascript; charset=utf-8",
     "events.css": "text/css; charset=utf-8",
     "tech.html": "text/html; charset=utf-8",
+    "jobs.html": "text/html; charset=utf-8",
     "board.js": "text/javascript; charset=utf-8",
     "board.css": "text/css; charset=utf-8",
 }
-KNOWN_PATHS = {"/health", "/metrics", "/api/metro", "/api/events", "/api/buses", "/api/shapes", "/api/bixi", "/api/tech", "/map", "/events", "/tech"}
+KNOWN_PATHS = {"/health", "/metrics", "/api/metro", "/api/events", "/api/buses", "/api/shapes", "/api/bixi", "/api/tech", "/api/jobs",
+               "/map", "/events", "/tech", "/jobs"}
 ROUTE_RE = re.compile(r"[0-9A-Za-z]{1,5}")
 DAYS_RE = re.compile(r"[0-9]{1,2}")
 MAX_ROUTES = 50
@@ -56,6 +59,7 @@ class State:
         self.shapes = Snapshot()
         self.bixi = Snapshot()
         self.tech = Snapshot()
+        self.jobs = Snapshot()
         self.metrics = Metrics()
         self._shapes_lock = threading.Lock()
         self._shapes_cache: tuple[str, bytes, str] | None = None
@@ -164,6 +168,9 @@ def make_server(cfg: Config, state: State, static_dir: Path | None = None) -> Th
                 self._json(200, state.bixi.view(now))
             elif path == "/api/tech":
                 self._json(200, state.tech.view(now))
+            elif path == "/api/jobs":
+                view = state.jobs.view(now)
+                self._json(200, view if parse_qs(parts.query).get("all") == ["1"] else default_view(view))
             elif path == "/api/shapes":
                 got = state.shapes_body()
                 if got is None:
@@ -184,6 +191,8 @@ def make_server(cfg: Config, state: State, static_dir: Path | None = None) -> Th
                 self._static("events.html")
             elif path == "/tech":
                 self._static("tech.html")
+            elif path == "/jobs":
+                self._static("jobs.html")
             elif path.startswith("/static/"):
                 self._static(path[len("/static/"):])
             else:

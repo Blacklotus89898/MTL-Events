@@ -8,10 +8,10 @@ def test_each_poller_has_own_session_and_no_key_pollers_fail(monkeypatch, tmp_pa
     monkeypatch.setattr(m.requests, "Session", lambda: seen.append(object()) or seen[-1])
     pollers = m.build_pollers(Config("", "127.0.0.1", 0), State(), tmp_path)
     assert {p.feed: p._interval_s for p in pollers} == {
-        "metro": 120, "buses": 30, "events": 3600, "shapes": 86400, "bixi": 60, "tech": 21600}
+        "metro": 120, "buses": 30, "events": 3600, "shapes": 86400, "bixi": 60, "tech": 21600, "jobs": 21600}
     assert {p.feed: p._retry_s for p in pollers}["shapes"] == 600
     assert {p.feed: p._retry_s for p in pollers}["events"] == 300
-    assert len(seen) == 4  # events, shapes, bixi, tech: one Session each, none shared
+    assert len(seen) == 5  # events, shapes, bixi, tech, jobs: one Session each, none shared
     for p in pollers:
         if p.feed in ("metro", "buses"):
             try:
@@ -31,7 +31,8 @@ def test_sessions_distinct_with_key(monkeypatch, tmp_path):
     monkeypatch.setattr(m, "fetch_events", lambda s: seen.append(s) or {})
     monkeypatch.setattr(m, "fetch_shapes", lambda s, d: seen.append(s) or {})
     monkeypatch.setattr(m, "fetch_bixi", lambda s: seen.append(s) or {})
-    monkeypatch.setattr(m.TechFeed, "fetch", lambda self: seen.append(self._s) or {})
+    for feed in (m.TechFeed, m.JobsFeed):
+        monkeypatch.setattr(feed, "fetch", lambda self: seen.append(self._s) or {})
     for p in m.build_pollers(Config("k", "127.0.0.1", 0), State(), tmp_path):
         p._fetch()
-    assert len(seen) == 6 and len({id(x) for x in seen}) == 6
+    assert len(seen) == 7 and len({id(x) for x in seen}) == 7
