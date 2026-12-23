@@ -1,0 +1,11 @@
+flowchart LR
+  subgraph g0["pipeline/eventbrite.py"]
+    n0["eventbrite.py<br/><small>module</small>"]
+    n1["fetch<br/><small>pipeline/eventbrite.py:75</small>"]
+    n2["_normalize_record<br/><small>pipeline/eventbrite.py:47</small>"]
+    n3["_parse_datetime<br/><small>pipeline/eventbrite.py:37</small>"]
+  end
+  n0 --> n1
+  n1 --> n2
+  n2 --> n3
+  classDef faint fill:#eee,stroke:#bbb,color:#777

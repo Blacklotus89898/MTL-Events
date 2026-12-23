@@ -1,0 +1,13 @@
+flowchart LR
+  subgraph g0["pipeline/ticketmaster.py"]
+    n0["ticketmaster.py<br/><small>module</small>"]
+    n1["fetch<br/><small>pipeline/ticketmaster.py:91</small>"]
+    n2["_normalize_record<br/><small>pipeline/ticketmaster.py:55</small>"]
+    n3["_extract_price_text<br/><small>pipeline/ticketmaster.py:40</small>"]
+    n4["_parse_datetime<br/><small>pipeline/ticketmaster.py:30</small>"]
+  end
+  n0 --> n1
+  n1 --> n2
+  n2 --> n3
+  n2 --> n4
+  classDef faint fill:#eee,stroke:#bbb,color:#777

@@ -1,0 +1,60 @@
+flowchart LR
+  subgraph g0["mtl/__main__.py"]
+    n0["__main__.py<br/><small>module</small>"]
+    n1["main<br/><small>mtl/__main__.py:58</small>"]
+    n2["build_pollers<br/><small>mtl/__main__.py:33</small>"]
+    n6["build_pollers.session_fetch<br/><small>mtl/__main__.py:38</small>"]
+  end
+  subgraph g1["mtl/config.py"]
+    n3["load_config<br/><small>mtl/config.py:23</small>"]
+  end
+  subgraph g2["mtl/server.py"]
+    n4["State.__init__<br/><small>mtl/server.py:54</small>"]
+    n5["make_server<br/><small>mtl/server.py:81</small>"]
+  end
+  subgraph g3["mtl/jobs.py"]
+    n7["JobsFeed.__init__<br/><small>mtl/jobs.py:194</small>"]
+    n12["JobsFeed._json<br/><small>mtl/jobs.py:202</small>"]
+    n13["simplify_items<br/><small>mtl/jobs.py:132</small>"]
+    n15["_day<br/><small>mtl/jobs.py:113</small>"]
+    n16["_item<br/><small>mtl/jobs.py:122</small>"]
+    n17["classify<br/><small>mtl/jobs.py:73</small>"]
+    n18["regions<br/><small>mtl/jobs.py:95</small>"]
+  end
+  subgraph g4["mtl/poller.py"]
+    n8["Poller.__init__<br/><small>mtl/poller.py:20</small>"]
+  end
+  subgraph g5["mtl/tech.py"]
+    n9["TechFeed.__init__<br/><small>mtl/tech.py:191</small>"]
+  end
+  subgraph g6["mtl/cache.py"]
+    n10["Snapshot.__init__<br/><small>mtl/cache.py:10</small>"]
+  end
+  subgraph g7["mtl/metrics.py"]
+    n11["Metrics.__init__<br/><small>mtl/metrics.py:13</small>"]
+  end
+  subgraph g8["mtl/sources.py"]
+    n14["Collector.__init__<br/><small>mtl/sources.py:45</small>"]
+    n19["safe_https<br/><small>mtl/sources.py:18</small>"]
+  end
+  n0 --> n1
+  n1 --> n2
+  n1 --> n3
+  n1 --> n4
+  n1 --> n5
+  n2 --> n6
+  n2 --> n7
+  n2 --> n8
+  n2 --> n9
+  n4 --> n10
+  n4 --> n11
+  n7 --> n12
+  n7 --> n13
+  n7 --> n14
+  n9 --> n14
+  n13 --> n15
+  n13 --> n16
+  n16 --> n17
+  n16 --> n18
+  n16 --> n19
+  classDef faint fill:#eee,stroke:#bbb,color:#777
